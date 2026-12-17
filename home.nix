@@ -61,12 +61,30 @@ in
     { from = 47998; to = 48000; }
     { from = 8000; to = 8010; }
   ];
+  networking.firewall.allowedUDPPorts = [ 51821 ];
   networking.hosts = lib.mkForce {
     "127.0.0.1" = [ 
-      "nixos" 
-      # "imaaronnicetomeetyou.me" 
-      # "api.imaaronnicetomeetyou.me" 
+      "nixos"
+      "api.localhost"
     ];
+  };
+  networking.wireguard.interfaces = {
+    wg0 = {
+      ips = [ "10.1.5.2/32" ];
+      listenPort = 51821;
+      privateKeyFile = "/home/amarshall/.config/wg_pk";
+
+      peers = [
+        {
+          publicKey = "CQ0Vr7WfsZC1BKbYEfX5pVxPDBZUayMGwn82fCJCC0o=";
+          allowedIPs = [ "10.1.5.0/24" "10.1.4.0/24" ];
+
+          endpoint = "103.252.195.128:51821";
+          persistentKeepalive = 25;
+        }
+      ];
+
+    };
   };
 
   home-manager.users.amarshall = {
@@ -100,6 +118,7 @@ in
     programs.firefox = {
       enable = true;
       package = unstable.firefox;
+      configPath = "${config.home-manager.users.amarshall.xdg.configHome}/mozilla/firefox";
     };
 
     # Install Waybar
@@ -127,12 +146,9 @@ in
     };
 
     home.packages = [
-      pkgs.antigravity                # AntiGravity ide
       pkgs.awscli2                    # awscli2
       pkgs.bruno                      # Bruno rest client
-      pkgs.claude-code                # Claude AI client
       pkgs.curl                       # Curl
-      pkgs.davinci-resolve
       pkgs.dig                        # dig
       pkgs.discord                    # Discord
       pkgs.ergogen                    # Ergogen
@@ -144,35 +160,33 @@ in
       pkgs.ghostty                    # Ghostty terminal
       pkgs.gimp                       # Image editor
       pkgs.git                        # Git
-      pkgs.godot_4                    # Godot game engine
-      pkgs.jetbrains.idea-oss   # Intellij IDEA IDE
-      pkgs.kicad                      # KiCad EDA suite
+      pkgs.glab
+      pkgs.heroic
+      pkgs.lutris
       pkgs.mpv                        # media player
-      pkgs.nodejs                     # NodeJS
       pkgs.obsidian                   # Obsidian note-taking app
+      pkgs.opencode                   # Opencode agentic code tool
       pkgs.playerctl
-      pkgs.postgresql_17              # Postgres
-      pkgs.protonup-qt                # ProtonUp in QT
       pkgs.esptool                    # EspTool for flashing ESP devices
       pkgs.picocom                    # Serial terminal
       (pkgs.prismlauncher.override { jdks = [ pkgs.jdk17 pkgs.jdk21 pkgs.jdk25 ]; })              # Minecraft launcher
       pkgs.nixd
-      pkgs.obs-studio
       pkgs.qdirstat                   # QDirStat disk usage analyzer
       pkgs.qpwgraph
-      pkgs.ripgrep		      # Ripgrep - grep but faster
+      pkgs.ripgrep		                # Ripgrep - grep but faster
+      pkgs.rpi-imager
       pkgs.smartmontools              # Smartctl disk utility
       pkgs.solaar                     # Solaar Logitech Device Manager
       pkgs.spotify                    # Spotify
-      pkgs.sunshine                   # Sunshine game streaming server
       pkgs.sysfsutils                 # Systool
-      pkgs.pcmanfm		      # PCManFM file manager
+      pkgs.pcmanfm		                # PCManFM file manager
+      pkgs.unzip
       pkgs.usbutils                   # lsusb
       pkgs.wev                        # Wayland Events
       pkgs.wget                       # Wget
-      pkgs.xfce.xfconf                # XFConf configuration system
+      pkgs.xfconf                     # XFConf configuration system
       pkgs.xivlauncher                # XIVLauncher for FFXIV
-      pkgs.wowup-cf
+      pkgs.wireguard-tools            # Wireguard
       pkgs.yt-dlp                      # YouTube downloader
       pkgs.zip                        # ZIP package
 
@@ -205,7 +219,6 @@ in
       })) # Neovim text editor
       unstable.signal-desktop         # Signal encrypted messenger
       unstable.tree-sitter 	      # Tree Sitter parser generator and incremental parser
-      unstable.vintagestory           # Vintage story game
       unstable.wpaperd                # Wallpaper configuration
       unstable.zed-editor             # Zed code editor
       (unstable.bolt-launcher.override { enableRS3 = false; })

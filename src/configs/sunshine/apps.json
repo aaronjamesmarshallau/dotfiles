@@ -4,30 +4,26 @@
   },
   "apps": [
     {
-      "name": "Desktop",
-      "image-path": "desktop.png"
-    },
-    {
-      "name": "Low Res Desktop",
-      "image-path": "desktop.png",
-      "prep-cmd": [
-        {
-          "do": "xrandr --output HDMI-1 --mode 1920x1080",
-          "undo": "xrandr --output HDMI-1 --mode 1920x1200"
-        }
-      ]
-    },
-    {
       "name": "Steam Big Picture",
-      "detached": [
-        "sudo -u amarshall setsid steam steam://open/bigpicture"
-      ],
+      "output": "",
       "prep-cmd": [
         {
-          "do": "",
-          "undo": "sudo -u amarshall setsid steam steam://close/bigpicture"
+          "do": "hyprctl output create headless SUNSHINE",
+          "undo": "hyprctl output remove SUNSHINE"
+        },
+        {
+          "do": "hyprctl keyword monitor SUNSHINE,3840x2160@60,auto,1",
+          "undo": ""
+        },
+        {
+          "do": "hyprctl dispatch focusmonitor SUNSHINE",
+          "undo": ""
         }
       ],
+      "detached": [
+        "gamescope -W 3840 -H 2160 -r 60 -f -e -- steam -steamos3"
+      ],
+      "auto-detach": "true",
       "image-path": "steam.png"
     }
   ]

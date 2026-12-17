@@ -2,7 +2,7 @@
 # your system.  Help is available in the configuration.nix(5) man page
 # and in the NixOS manual (accessible by running ‘nixos-help’).
 
-{ config, pkgs, ... }:
+{ config, pkgs, lib, ... }:
 let unstable = import <nixos-unstable> {
   config = {
     allowUnfree = true;
@@ -10,9 +10,10 @@ let unstable = import <nixos-unstable> {
 };
 in
 {
-  nixpkgs.config.permittedInsecurePackages = [
-    "broadcom-sta-6.30.223.271-59-6.18.34"
-  ];
+  nixpkgs.config.allowInsecurePredicate = pkg:
+    builtins.elem (lib.getName pkg) [
+      "broadcom-sta"
+    ];
   imports =
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
@@ -138,7 +139,32 @@ in
     enable = true;
     autoStart = true;
     capSysAdmin = true;
+
+    settings = {
+      capture = "wlr";
+      output_name = "SUNSHINE"; # Should always be the 3rd monitor
+      gamepad = "x360";
+      nvenc_preset = 3;
+    };
+
+    package = pkgs.sunshine.override {
+      cudaSupport = true;
+    };
   };
+
+  systemd.user.services.sunshine.serviceConfig.LimitNOFILE = 65536;
+
+  services.udev.extraRules = ''
+    # This rule is necessary for gamepad emulation.
+    KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+
+    # This rule is needed for basic functionality of the controller in Steam and keyboard/mouse emulation
+    SUBSYSTEM=="usb", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"
+
+    # Valve HID devices over USB hidraw
+    KERNEL=="hidraw*", ATTRS{idVendor}=="28de", MODE="0660", TAG+="uaccess"
+  '';
+
   services.avahi = {
     enable = true;
     nssmdns4 = true;
@@ -156,11 +182,12 @@ in
   users.users.amarshall = {
     isNormalUser = true;
     description = "Aaron Marshall";
-    extraGroups = [ "networkmanager" "wheel" ];
+    extraGroups = [ "networkmanager" "wheel" "input" "uinput" ];
   };
 
   programs.steam = {
     enable = true;
+    protontricks.enable = true;
     remotePlay.openFirewall = true;
     dedicatedServer.openFirewall = true;
     gamescopeSession.enable = true;
@@ -168,6 +195,7 @@ in
   
   programs.hyprland = {
     enable = true;
+    withUWSM = true;
     xwayland.enable = true;
   };
 
